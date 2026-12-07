@@ -36,6 +36,7 @@ Environment Variables). Never commit real secrets to the repository.
 | Variable | Required | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | ✅ | Managed Postgres connection string (pooled). |
+| `DIRECT_URL` | ✅ | Direct, unpooled connection string used by Prisma migrations. |
 | `AUTH_SECRET` | ✅ | `openssl rand -base64 32`. Rotating it invalidates all sessions. |
 | `NEXT_PUBLIC_APP_URL` | ✅ | Public production URL, e.g. `https://flowgrid.app`. Used for invite links. |
 | `AUTH_TRUST_HOST` | — | `true` when running behind a proxy. Vercel sets this automatically. |
@@ -46,21 +47,34 @@ Apply these to **Production**, **Preview** and **Development** environments as n
 
 ## 4. Apply the database schema
 
-Run migrations against the production database before (or as part of) the first
-deploy. Use your local machine with the production `DATABASE_URL`:
+Run migrations against the production database from your own machine before
+deploying. Set `DATABASE_URL` to the pooled URL and `DIRECT_URL` to the direct,
+unpooled URL. The build does not run migrations.
 
 ```bash
-# Using the direct (non-pooled) connection string
 npx prisma migrate deploy
 ```
 
-For a brand-new database without migration history you may instead run:
+Do not use `prisma db push` in production; manage schema changes through
+migrations.
 
-```bash
-npx prisma db push
+### Optional one-time demo seed
+
+Only seed demo data if you need it. Set `SEED_DEMO_PASSWORD` in your ignored
+local `.env` to a unique password of at least 16 characters, and ensure the
+local environment points to the production database. Then enable the guarded
+seed for that single run:
+
+```powershell
+$env:ALLOW_PRODUCTION_SEED = "true"
+try {
+  npm run db:seed
+} finally {
+  Remove-Item Env:ALLOW_PRODUCTION_SEED -ErrorAction SilentlyContinue
+}
 ```
 
-Do **not** run `npm run db:seed` in production — the seed script is demo data only.
+Never commit `.env` or use the default demo password in production.
 
 ---
 
@@ -91,12 +105,14 @@ environment. Terminate TLS at your proxy/load balancer.
 
 ## 6. Post-deploy verification
 
-1. **Health:** open `https://<your-domain>/` — the Flowgrid landing page loads.
-2. **Auth:** register a new account, then log in at `/login`.
-3. **Tenant flow:** complete `/onboarding`, create a project and a task.
-4. **Board:** drag a task between columns — status updates persist after refresh.
-5. **Isolation:** confirm a workspace you are not a member of returns 404/403.
-6. **Metadata:** the browser tab shows **“Flowgrid — Plan smarter. Work together. Deliver better.”**
+1. **Health:** `https://<your-domain>/api/health` returns JSON with
+   `"status":"ok"` and `"database":"connected"`.
+2. **Landing page:** open `https://<your-domain>/` — the Flowgrid landing page loads.
+3. **Auth:** register a new account, then log in at `/login`.
+4. **Tenant flow:** complete `/onboarding`, create a project and a task.
+5. **Board:** drag a task between columns — status updates persist after refresh.
+6. **Isolation:** confirm a workspace you are not a member of returns 404/403.
+7. **Metadata:** the browser tab shows **“Flowgrid — Plan smarter. Work together. Deliver better.”**
 
 ---
 
