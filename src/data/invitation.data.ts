@@ -15,3 +15,11 @@ export async function getInvitationByTokenHash(tokenHash: string) {
     include: { workspace: { select: { id: true, name: true, slug: true } } },
   });
 }
+
+export async function invitationRecipientHasAccount(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+  return user !== null;
+}

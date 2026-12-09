@@ -11,7 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 
-export function RegisterForm() {
+export function RegisterForm({
+  callbackUrl,
+  email,
+}: {
+  callbackUrl?: string;
+  email?: string;
+}) {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
@@ -19,6 +25,7 @@ export function RegisterForm() {
 
   const { register, handleSubmit, setError, formState: { errors } } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
+    defaultValues: { email },
   });
 
   const onSubmit = async (data: RegisterInput) => {
@@ -36,8 +43,15 @@ export function RegisterForm() {
       return;
     }
     const result = await signIn("credentials", { email: data.email, password: data.password, redirect: false });
-    if (result?.error) { router.push("/login"); }
-    else { router.push("/onboarding"); router.refresh(); }
+    if (result?.error) {
+      const loginUrl = callbackUrl
+        ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+        : "/login";
+      router.push(loginUrl);
+    } else {
+      router.push(callbackUrl ?? "/onboarding");
+      router.refresh();
+    }
   };
 
   return (
@@ -54,7 +68,14 @@ export function RegisterForm() {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" type="email" placeholder="you@example.com" autoComplete="email" {...register("email")} />
+        <Input
+          id="email"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          readOnly={Boolean(email)}
+          {...register("email")}
+        />
         {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
       </div>
       <div className="space-y-1.5">

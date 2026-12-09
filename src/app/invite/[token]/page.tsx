@@ -1,7 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import crypto from "crypto";
 import { getSessionUser } from "@/lib/auth/guards";
-import { getInvitationByTokenHash } from "@/data/invitation.data";
+import {
+  getInvitationByTokenHash,
+  invitationRecipientHasAccount,
+} from "@/data/invitation.data";
+import { getInvitationAuthRedirect } from "@/lib/auth/redirects";
 import { AcceptInvitationForm } from "@/components/invitation/accept-form";
 
 export const metadata = { title: "Workspace invitation" };
@@ -18,7 +22,8 @@ export default async function InvitePage({
 
   const user = await getSessionUser();
   if (!user) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`);
+    const hasAccount = await invitationRecipientHasAccount(invitation.email);
+    redirect(getInvitationAuthRedirect(token, invitation.email, hasAccount));
   }
 
   const expired = invitation.status !== "PENDING" || invitation.expiresAt.getTime() < Date.now();

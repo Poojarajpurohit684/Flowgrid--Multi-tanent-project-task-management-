@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth/auth";
+import { getSafeCallbackUrl } from "@/lib/auth/redirects";
 import { prisma } from "@/lib/db/prisma";
 import { registerSchema } from "@/lib/validations";
 import bcrypt from "bcryptjs";
@@ -32,8 +33,7 @@ export async function loginUser(formData: FormData) {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
   const rawCallback = (formData.get("callbackUrl") as string) || "/";
-  // Only allow relative paths to prevent open redirects.
-  const callbackUrl = rawCallback.startsWith("/") && !rawCallback.startsWith("//") ? rawCallback : "/";
+  const callbackUrl = getSafeCallbackUrl(rawCallback) ?? "/";
 
   try {
     await signIn("credentials", { email, password, redirect: false });
