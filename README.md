@@ -254,6 +254,7 @@ Neon (or any managed Postgres), Vercel, environment configuration, migrations
 and post-deploy verification.
 
 ---
+🚀 Live Demo: https://flowgrid-tau.vercel.app/w/beta-team
 
 ## Brand & design system
 
